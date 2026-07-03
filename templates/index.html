@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Cash Dispenser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .cassette-status {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .cassette-status h2 {
+            color: #555;
+            margin-bottom: 15px;
+        }
+        .cassette-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        .cassette-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+        .cassette-item.denomination {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .cassette-item.count {
+            font-size: 1.2em;
+            color: #333;
+        }
+        .dispense-section {
+            background: #f0f4ff;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        .dispense-section h2 {
+            color: #555;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        input[type="number"] {
+            flex: 1;
+            padding: 15px;
+            font-size: 1.1em;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+        }
+        input[type="number"]:focus {
+            border-color: #667eea;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-dispense {
+            background: #667eea;
+            color: white;
+        }
+        .btn-dispense:hover {
+            background: #5568d3;
+        }
+        .btn-reset {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-reset:hover {
+            background: #c82333;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.success {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.error {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+        }
+        .notes-display {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .note {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .reload-section {
+            background: #fff3cd;
+            border-radius: 10px;
+            padding: 25px;
+        }
+        .reload-section h2 {
+            color: #555;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏧 ATM Cash Dispenser</h1>
+        
+        <div class="cassette-status">
+            <h2>Cassette Status</h2>
+            <div class="cassette-grid" id="cassetteGrid">
+                {% for denom, count in cassette_status.items() %}
+                <div class="cassette-item">
+                    <div class="denomination">₹{{ denom }}</div>
+                    <div class="count">{{ count }} notes</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="dispense-section">
+            <h2>Withdraw Cash</h2>
+            <div class="input-group">
+                <input type="number" id="amount" placeholder="Enter amount (e.g., 1300)" min="1">
+                <button class="btn-dispense" onclick="dispense()">Dispense</button>
+            </div>
+            <div id="result" class="result"></div>
+        </div>
+        
+        <div class="reload-section">
+            <h2>Reload Cassette</h2>
+            <div class="input-group">
+                <input type="number" id="reloadDenom" placeholder="Denomination (e.g., 500)" min="1">
+                <input type="number" id="reloadCount" placeholder="Count (e.g., 10)" min="1">
+                <button class="btn-dispense" onclick="reload()">Reload</button>
+            </div>
+            <button class="btn-reset" onclick="reset()">Reset ATM</button>
+        </div>
+    </div>
+
+    <script>
+        function dispense() {
+            const amount = document.getElementById('amount').value;
+            const resultDiv = document.getElementById('result');
+            
+            fetch('/dispense', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `amount=${amount}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                resultDiv.style.display = 'block';
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    let notesHtml = '<div class="notes-display">';
+                    for (const [denom, count] of Object.entries(data.notes)) {
+                        notesHtml += `<div class="note">${count} × ₹${denom}</div>`;
+                    }
+                    notesHtml += '</div>';
+                    resultDiv.innerHTML = `
+                        <strong>✓ Dispensed ₹${amount}</strong><br>
+                        Total notes: ${data.total_notes}<br>
+                        ${notesHtml}
+                    `;
+                    updateCassetteStatus(data.cassette_status);
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `<strong>✗ Error:</strong> ${data.error}`;
+                }
+            });
+        }
+        
+        function reload() {
+            const denom = document.getElementById('reloadDenom').value;
+            const count = document.getElementById('reloadCount').value;
+            
+            fetch('/reload', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `denomination=${denom}&count=${count}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateCassetteStatus(data.cassette_status);
+                    alert('Cassette reloaded successfully!');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            });
+        }
+        
+        function reset() {
+            if (confirm('Reset ATM to initial state?')) {
+                fetch('/reset', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    updateCassetteStatus(data.cassette_status);
+                    document.getElementById('result').style.display = 'none';
+                    document.getElementById('amount').value = '';
+                });
+            }
+        }
+        
+        function updateCassetteStatus(status) {
+            const grid = document.getElementById('cassetteGrid');
+            grid.innerHTML = '';
+            for (const [denom, count] of Object.entries(status)) {
+                grid.innerHTML += `
+                    <div class="cassette-item">
+                        <div class="denomination">₹${denom}</div>
+                        <div class="count">${count} notes</div>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
