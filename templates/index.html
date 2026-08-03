@@ -157,7 +157,7 @@
             <div class="cassette-grid" id="cassetteGrid">
                 {% for denom, count in cassette_status.items() %}
                 <div class="cassette-item">
-                    <div class="denomination">₹{{ denom }}</div>
+                    <div class="denomination">{{ denom }}</div>
                     <div class="count">{{ count }} notes</div>
                 </div>
                 {% endfor %}
@@ -203,11 +203,11 @@
                     resultDiv.className = 'result success';
                     let notesHtml = '<div class="notes-display">';
                     for (const [denom, count] of Object.entries(data.notes)) {
-                        notesHtml += `<div class="note">${count} × ₹${denom}</div>`;
+                        notesHtml += `<div class="note">${count} × ${denom}</div>`;
                     }
                     notesHtml += '</div>';
                     resultDiv.innerHTML = `
-                        <strong>✓ Dispensed ₹${amount}</strong><br>
+                        <strong>✓ Dispensed ${amount}</strong><br>
                         Total notes: ${data.total_notes}<br>
                         ${notesHtml}
                     `;
@@ -261,7 +261,7 @@
             for (const [denom, count] of Object.entries(status)) {
                 grid.innerHTML += `
                     <div class="cassette-item">
-                        <div class="denomination">₹${denom}</div>
+                        <div class="denomination">${denom}</div>
                         <div class="count">${count} notes</div>
                     </div>
                 `;
